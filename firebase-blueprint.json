@@ -1,0 +1,152 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User preferences, free usage counter, and Stripe subscription state for Decifra.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Authentication user ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "language": {
+          "type": "string",
+          "description": "Preferred UI and explanation language code.",
+          "enum": ["pt-PT", "en", "fr", "es", "uk", "ar", "hi", "ro"]
+        },
+        "analisesUsadas": {
+          "type": "integer",
+          "description": "Monotonic counter of completed document analyses used (stored only in Firestore)."
+        },
+        "assinatura": {
+          "type": "object",
+          "description": "Stripe subscription status managed by server/webhook ({ ativa, plano, validaAte })."
+        },
+        "creditos": {
+          "type": "integer",
+          "description": "Remaining single-document credits managed by server/webhook."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Profile creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Profile last update timestamp."
+        }
+      },
+      "required": ["uid", "language", "analisesUsadas", "assinatura", "creditos", "createdAt", "updatedAt"]
+    },
+    "DecifraDocument": {
+      "title": "DecifraDocument",
+      "description": "Analyzed bureaucratic letter summary stored without original images.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Document identifier.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tipo": {
+          "type": "string",
+          "description": "Document classification.",
+          "enum": ["carta_financas", "banco", "senhorio", "seguro", "operadora", "tribunal", "outro", "nao_documento"]
+        },
+        "remetente": {
+          "type": "string",
+          "description": "Sender name if visible.",
+          "maxLength": 200
+        },
+        "titulo_curto": {
+          "type": "string",
+          "description": "Short plain-language title.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "resumo": {
+          "type": "array",
+          "description": "Up to 3 short summary sentences."
+        },
+        "passos": {
+          "type": "array",
+          "description": "Ordered actionable steps."
+        },
+        "prazo": {
+          "type": "object",
+          "description": "Deadline object with optional YYYY-MM-DD date and description."
+        },
+        "valor": {
+          "type": "object",
+          "description": "Monetary amount object with optional number and currency code."
+        },
+        "urgencia": {
+          "type": "object",
+          "description": "Urgency level (alta, media, baixa) and single-sentence reason."
+        },
+        "resposta_pronta": {
+          "type": "string",
+          "description": "Draft reply text in the document language.",
+          "maxLength": 4000
+        },
+        "respostaEditada": {
+          "type": "string",
+          "description": "User-edited reply text.",
+          "maxLength": 4000
+        },
+        "perguntas_a_fazer": {
+          "type": "array",
+          "description": "Questions for a professional."
+        },
+        "confianca": {
+          "type": "string",
+          "description": "Extraction confidence level.",
+          "enum": ["alta", "media", "baixa"]
+        },
+        "categoria": {
+          "type": "string",
+          "description": "User-editable archive category.",
+          "enum": ["Impostos", "Casa", "Saúde", "Trabalho", "Outros"]
+        },
+        "tratado": {
+          "type": "boolean",
+          "description": "Whether the deadline or task has been marked as handled."
+        },
+        "idiomaAnalise": {
+          "type": "string",
+          "description": "Language code used for the analysis.",
+          "enum": ["pt-PT", "en", "fr", "es", "uk", "ar", "hi", "ro"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp."
+        }
+      },
+      "required": ["id", "ownerId", "tipo", "titulo_curto", "resumo", "passos", "prazo", "valor", "urgencia", "perguntas_a_fazer", "confianca", "categoria", "tratado", "idiomaAnalise", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user settings, usage counter, and subscription state isolated per authenticated user."
+    },
+    "/users/{userId}/documents/{docId}": {
+      "schema": { "$ref": "#/entities/DecifraDocument" },
+      "description": "Private analyzed letter summaries owned by userId."
+    }
+  }
+}

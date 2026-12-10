@@ -1,0 +1,6 @@
+{
+  "name": "Decifra",
+  "description": "Explica cartas e documentos burocráticos em linguagem simples, dizendo o que fazer e até quando.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

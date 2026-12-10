@@ -1,0 +1,191 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidLanguage(lang) {
+      return lang in ['pt-PT', 'en', 'fr', 'es', 'uk', 'ar', 'hi', 'ro'];
+    }
+
+    function isValidAssinatura(assinatura) {
+      return assinatura is map
+        && assinatura.keys().hasAll(['ativa', 'plano', 'validaAte'])
+        && assinatura.keys().hasOnly(['ativa', 'plano', 'validaAte'])
+        && assinatura.ativa is bool
+        && assinatura.plano is string
+        && assinatura.plano in ['gratis', 'mensal', 'anual', 'avulso']
+        && (assinatura.validaAte == null || assinatura.validaAte is timestamp);
+    }
+
+    function isFreeAssinatura(assinatura) {
+      return isValidAssinatura(assinatura)
+        && assinatura.ativa == false
+        && assinatura.plano == 'gratis'
+        && assinatura.validaAte == null;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'language', 'analisesUsadas', 'assinatura', 'creditos', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'language', 'analisesUsadas', 'assinatura', 'creditos', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.language is string
+        && isValidLanguage(data.language)
+        && data.analisesUsadas is int
+        && data.analisesUsadas >= 0
+        && data.analisesUsadas <= 100000
+        && isValidAssinatura(data.assinatura)
+        && data.creditos is int
+        && data.creditos >= 0
+        && data.creditos <= 100000
+        && data.createdAt is string
+        && data.createdAt.size() >= 10
+        && data.createdAt.size() <= 64
+        && data.updatedAt is string
+        && data.updatedAt.size() >= 10
+        && data.updatedAt.size() <= 64;
+    }
+
+    function isValidDecifraDocument(data, userId, docId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'tipo', 'titulo_curto', 'resumo', 'passos',
+          'prazo', 'valor', 'urgencia', 'perguntas_a_fazer', 'confianca',
+          'categoria', 'tratado', 'idiomaAnalise', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'tipo', 'remetente', 'titulo_curto', 'resumo', 'passos',
+          'prazo', 'valor', 'urgencia', 'resposta_pronta', 'respostaEditada',
+          'perguntas_a_fazer', 'confianca', 'categoria', 'tratado', 'idiomaAnalise', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.id == docId
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.tipo is string
+        && data.tipo in ['carta_financas', 'banco', 'senhorio', 'seguro', 'operadora', 'tribunal', 'outro', 'nao_documento']
+        && (!('remetente' in data) || data.remetente == null || (data.remetente is string && data.remetente.size() <= 200))
+        && data.titulo_curto is string
+        && data.titulo_curto.size() >= 1
+        && data.titulo_curto.size() <= 160
+        && data.resumo is list
+        && data.resumo.size() <= 3
+        && (data.resumo.size() == 0 || (data.resumo[0] is string && data.resumo[0].size() <= 500))
+        && data.passos is list
+        && data.passos.size() <= 20
+        && (data.passos.size() == 0 || (data.passos[0] is map && data.passos[0].ordem is int && data.passos[0].acao is string && data.passos[0].acao.size() <= 600))
+        && data.prazo is map
+        && data.prazo.keys().hasAll(['data', 'descricao'])
+        && data.prazo.keys().hasOnly(['data', 'descricao'])
+        && (data.prazo.data == null || (data.prazo.data is string && data.prazo.data.size() <= 20))
+        && (data.prazo.descricao == null || (data.prazo.descricao is string && data.prazo.descricao.size() <= 400))
+        && data.valor is map
+        && data.valor.keys().hasAll(['montante', 'moeda'])
+        && data.valor.keys().hasOnly(['montante', 'moeda'])
+        && (data.valor.montante == null || data.valor.montante is number)
+        && data.valor.moeda is string
+        && data.valor.moeda.size() <= 12
+        && data.urgencia is map
+        && data.urgencia.keys().hasAll(['nivel', 'razao'])
+        && data.urgencia.keys().hasOnly(['nivel', 'razao'])
+        && data.urgencia.nivel is string
+        && data.urgencia.nivel in ['alta', 'media', 'baixa']
+        && data.urgencia.razao is string
+        && data.urgencia.razao.size() <= 400
+        && (!('resposta_pronta' in data) || data.resposta_pronta == null || (data.resposta_pronta is string && data.resposta_pronta.size() <= 4000))
+        && (!('respostaEditada' in data) || data.respostaEditada == null || (data.respostaEditada is string && data.respostaEditada.size() <= 4000))
+        && data.perguntas_a_fazer is list
+        && data.perguntas_a_fazer.size() <= 15
+        && (data.perguntas_a_fazer.size() == 0 || (data.perguntas_a_fazer[0] is string && data.perguntas_a_fazer[0].size() <= 400))
+        && data.confianca is string
+        && data.confianca in ['alta', 'media', 'baixa']
+        && data.categoria is string
+        && data.categoria in ['Impostos', 'Casa', 'Saúde', 'Trabalho', 'Outros']
+        && data.tratado is bool
+        && data.idiomaAnalise is string
+        && isValidLanguage(data.idiomaAnalise)
+        && data.createdAt is string
+        && data.createdAt.size() >= 10
+        && data.createdAt.size() <= 64;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().analisesUsadas == 0
+        && incoming().creditos == 0
+        && isFreeAssinatura(incoming().assinatura);
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && (
+          (
+            'assinatura' in existing()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['language', 'analisesUsadas', 'updatedAt'])
+            && incoming().assinatura == existing().assinatura
+            && incoming().creditos == existing().creditos
+            && incoming().analisesUsadas >= existing().analisesUsadas
+            && incoming().analisesUsadas <= existing().analisesUsadas + 1
+          )
+          ||
+          (
+            !('assinatura' in existing())
+            && isFreeAssinatura(incoming().assinatura)
+            && incoming().creditos == 0
+            && incoming().analisesUsadas == (('freeAnalysesUsed' in existing() && existing().freeAnalysesUsed is int && existing().freeAnalysesUsed >= 0) ? existing().freeAnalysesUsed : 0)
+          )
+        );
+      allow delete: if false;
+
+      match /documents/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+        allow list: if isValidId(userId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(docId)
+          && isOwner(userId)
+          && isValidDecifraDocument(incoming(), userId, docId);
+        allow update: if isValidId(userId)
+          && isValidId(docId)
+          && isOwner(userId)
+          && isValidDecifraDocument(incoming(), userId, docId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['categoria', 'tratado', 'respostaEditada']);
+        allow delete: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+      }
+    }
+  }
+}

@@ -1,0 +1,222 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-sans: "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --color-desk: #0E0D0B;
+  --color-surface: #161411;
+  --color-paper: #EDE6D6;
+  --color-muted: #9A927F;
+  --color-rule: #2B2822;
+  --color-stamp-high: #E5533D;
+  --color-stamp-medium: #D99A2B;
+  --color-stamp-low: #6FA67D;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-size: 17px;
+    line-height: 1.55;
+    letter-spacing: 0.005em;
+    background-color: #0E0D0B;
+    color: #EDE6D6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: rgba(237, 230, 214, 0.08);
+  }
+
+  body {
+    background-color: #0E0D0B;
+    color: #EDE6D6;
+    margin: 0;
+    min-height: 100dvh;
+  }
+
+  h1, h2, h3, .font-serif-display {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 2px solid #EDE6D6;
+    outline-offset: 2px;
+  }
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Textura subtil de papel (ruído a 3% de opacidade) */
+.paper-noise-overlay {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  opacity: 0.03;
+}
+
+/* Textura leve de tinta falhada no carimbo */
+.stamp-ink-texture {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 120 48' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='i'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.055  0 0 0 0 0.051  0 0 0 0 0.043  0 0 0 0.45 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23i)'/%3E%3C/svg%3E");
+  background-blend-mode: normal;
+}
+
+.stamp-double {
+  box-shadow: inset 0 0 0 2px #161411, inset 0 0 0 3px currentColor;
+}
+
+/* Animações funcionais (150ms a 350ms) */
+@keyframes screenEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cascadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes stampDrop {
+  0% {
+    opacity: 0;
+    transform: rotate(-3deg) scale(1.38);
+  }
+  58% {
+    opacity: 1;
+    transform: rotate(-4.5deg) scale(0.96);
+  }
+  78% {
+    opacity: 1;
+    transform: rotate(-2deg) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-3deg) scale(1);
+  }
+}
+
+@keyframes scanLineTopDown {
+  0% {
+    opacity: 0.14;
+    transform: scaleX(0.15);
+  }
+  45% {
+    opacity: 0.85;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0.3;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes scanBeamSweep {
+  0% {
+    transform: translateY(0px);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.85;
+  }
+  88% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(188px);
+    opacity: 0;
+  }
+}
+
+@keyframes phraseFade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes strikeDraw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-screen-enter {
+  animation: screenEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-cascade-item {
+  animation: cascadeIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-stamp-drop {
+  animation: stampDrop 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.scan-line {
+  transform-origin: left center;
+  animation: scanLineTopDown 2.2s ease-in-out infinite;
+}
+
+.scan-beam {
+  animation: scanBeamSweep 2.2s ease-in-out infinite;
+}
+
+.animate-phrase-fade {
+  animation: phraseFade 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.strike-animated {
+  position: relative;
+  display: inline-block;
+}
+
+.strike-animated::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 52%;
+  height: 1.5px;
+  background-color: #9A927F;
+  transform-origin: left center;
+  animation: strikeDraw 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-screen-enter,
+  .animate-cascade-item,
+  .animate-stamp-drop,
+  .scan-line,
+  .scan-beam,
+  .animate-phrase-fade,
+  .strike-animated::after {
+    animation: none !important;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
