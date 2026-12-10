@@ -1,5 +1,5 @@
 
-name: Build Decifra Android APK
+name: Compilar APK Decifra
 
 on:
   workflow_dispatch:
@@ -7,31 +7,42 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   build:
-    name: Compile Decifra APK
+    name: Compilar Decifra Android
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
-      - name: Checkout repository
+      - name: Obter código
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Configurar Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
-      - name: Install dependencies
-        run: npm install
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
 
-      - name: Install Capacitor
+      - name: Instalar dependências
+        run: npm install --legacy-peer-deps
+
+      - name: Instalar Capacitor
         run: |
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install --legacy-peer-deps \
+            @capacitor/core \
+            @capacitor/cli \
+            @capacitor/android
 
-      - name: Build React application
-        run: npm run build
-
-      - name: Configure Capacitor
+      - name: Criar configuração Capacitor
         run: |
           cat > capacitor.config.json <<'EOF'
           {
@@ -41,20 +52,25 @@ jobs:
           }
           EOF
 
-      - name: Add Android platform
+      - name: Compilar React
+        run: npm run build
+
+      - name: Adicionar Android
         run: npx cap add android
 
-      - name: Sync Android
+      - name: Sincronizar Android
         run: npx cap sync android
 
-      - name: Build APK
+      - name: Gerar APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Upload APK
+      - name: Guardar APK
         uses: actions/upload-artifact@v4
         with:
-          name: Decifra-Android-APK
+          name: Decifra-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
