@@ -1,5 +1,5 @@
 
-name: Compilar APK Decifra
+name: Compilar Decifra Android
 
 on:
   workflow_dispatch:
@@ -12,9 +12,9 @@ permissions:
 
 jobs:
   build:
-    name: Compilar Decifra Android
+    name: Gerar APK Decifra
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
 
     steps:
       - name: Obter código
@@ -24,7 +24,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Configurar Java
         uses: actions/setup-java@v4
@@ -67,7 +66,7 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Guardar APK
+      - name: Disponibilizar APK
         uses: actions/upload-artifact@v4
         with:
           name: Decifra-APK
